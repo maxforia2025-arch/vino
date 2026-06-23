@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#3b0a1f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>Винный дневник</title>
+<style>
+  :root{
+    --wine:#7a0c2e; --wine-deep:#3b0a1f; --wine-soft:#a8294b;
+    --gold:#e0b15e; --gold-soft:#f3d9a4;
+    --bg:#1a0a12; --card:#2a121d; --card-2:#34182a;
+    --ink:#f5e9ec; --ink-dim:#c79fae; --line:#4a2336;
+    --good:#7bd389; --mid:#e0b15e; --low:#d8736b;
+    --radius:18px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    background:
+      radial-gradient(120% 80% at 50% -10%, #4a1228 0%, var(--bg) 55%) fixed;
+    color:var(--ink);
+    min-height:100dvh;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:560px;margin:0 auto;padding:18px 16px 110px}
+  header.app{display:flex;align-items:center;gap:12px;padding:6px 2px 18px}
+  header.app .logo{font-size:30px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))}
+  header.app h1{font-size:21px;margin:0;font-weight:700;letter-spacing:.3px}
+  header.app .sub{font-size:12px;color:var(--ink-dim);margin-top:1px}
+
+  .card{background:linear-gradient(180deg,var(--card-2),var(--card));border:1px solid var(--line);
+    border-radius:var(--radius);padding:18px;margin-bottom:16px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+
+  label.fld{display:block;font-size:13px;color:var(--gold-soft);margin:0 0 7px 2px;font-weight:600;letter-spacing:.2px}
+
+  /* Photo capture */
+  .shoot{position:relative;border:2px dashed var(--line);border-radius:16px;overflow:hidden;
+    background:#20101a;min-height:170px;display:flex;align-items:center;justify-content:center;cursor:pointer;text-align:center}
+  .shoot input{position:absolute;inset:0;opacity:0;cursor:pointer}
+  .shoot .ph{color:var(--ink-dim);padding:24px}
+  .shoot .ph .big{font-size:42px;display:block;margin-bottom:8px}
+  .shoot img{width:100%;display:block;object-fit:cover;max-height:340px}
+  .shoot .retake{position:absolute;right:10px;bottom:10px;background:rgba(0,0,0,.6);
+    border:1px solid var(--line);color:var(--ink);font-size:12px;padding:7px 11px;border-radius:30px;backdrop-filter:blur(4px)}
+
+  input[type=text],textarea{width:100%;background:#20101a;border:1px solid var(--line);color:var(--ink);
+    border-radius:12px;padding:13px 14px;font-size:16px;font-family:inherit}
+  textarea{resize:vertical;min-height:70px}
+  input[type=text]::placeholder,textarea::placeholder{color:#8a6072}
+
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{border:1px solid var(--line);background:#20101a;color:var(--ink-dim);border-radius:30px;
+    padding:9px 14px;font-size:14px;cursor:pointer;transition:.15s;user-select:none}
+  .chip.on{background:linear-gradient(180deg,var(--wine-soft),var(--wine));color:#fff;border-color:var(--wine-soft);
+    box-shadow:0 3px 10px rgba(122,12,46,.5)}
+  .chip .e{margin-right:5px}
+
+  .row{margin-bottom:16px}
+  .row:last-child{margin-bottom:0}
+  .hint{font-size:12px;color:var(--ink-dim);margin:6px 2px 0}
+
+  /* Rating */
+  .rate{display:flex;justify-content:space-between;gap:5px}
+  .rdot{flex:1;aspect-ratio:1;border:1px solid var(--line);background:#20101a;border-radius:12px;
+    display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;color:var(--ink-dim);cursor:pointer;transition:.12s}
+  .rdot.on{color:#1a0a12}
+  .rate-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:9px}
+  .rate-val{font-size:15px;font-weight:700}
+
+  .btn{display:block;width:100%;border:0;border-radius:14px;padding:16px;font-size:16px;font-weight:700;
+    cursor:pointer;letter-spacing:.3px;font-family:inherit}
+  .btn-gold{background:linear-gradient(180deg,var(--gold-soft),var(--gold));color:#3a2208;box-shadow:0 6px 18px rgba(224,177,94,.3)}
+  .btn-wine{background:linear-gradient(180deg,var(--wine-soft),var(--wine));color:#fff;box-shadow:0 6px 18px rgba(122,12,46,.4)}
+  .btn-ghost{background:transparent;border:1px solid var(--line);color:var(--ink-dim)}
+  .btn+.btn{margin-top:10px}
+  .btn:active{transform:translateY(1px)}
+  .btn:disabled{opacity:.45}
+
+  /* Pairing card */
+  .pair{border:1px solid var(--gold);background:linear-gradient(180deg,#3a2030,#2a121d);border-radius:16px;
+    padding:16px;margin-top:4px;animation:fade .35s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .pair h3{margin:0 0 4px;font-size:16px;color:var(--gold-soft)}
+  .pair .pwhy{font-size:13px;color:var(--ink-dim);font-style:italic;margin:0 0 14px;line-height:1.45}
+  .pgrp{margin-bottom:13px}
+  .pgrp:last-child{margin-bottom:0}
+  .pgrp .pt{font-size:13px;font-weight:700;color:var(--gold);display:flex;align-items:center;gap:7px;margin-bottom:6px}
+  .pgrp .pl{font-size:14.5px;line-height:1.5;color:var(--ink);margin:0;padding-left:25px}
+
+  /* Tabs / nav */
+  nav.bottom{position:fixed;left:0;right:0;bottom:0;background:rgba(26,10,18,.92);backdrop-filter:blur(12px);
+    border-top:1px solid var(--line);display:flex;padding:8px 10px calc(8px + env(safe-area-inset-bottom));z-index:50}
+  nav.bottom button{flex:1;background:none;border:0;color:var(--ink-dim);font-size:11px;font-weight:600;
+    display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px;cursor:pointer;font-family:inherit}
+  nav.bottom button .ni{font-size:22px}
+  nav.bottom button.on{color:var(--gold)}
+
+  .view{display:none}
+  .view.on{display:block}
+
+  /* Journal */
+  .tools{display:flex;gap:8px;margin-bottom:14px}
+  .tools input{flex:1}
+  .tools select{background:#20101a;border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:0 10px;font-size:14px;font-family:inherit}
+  .empty{text-align:center;color:var(--ink-dim);padding:60px 20px}
+  .empty .big{font-size:50px;display:block;margin-bottom:14px;opacity:.6}
+
+  .entry{display:flex;gap:13px;background:linear-gradient(180deg,var(--card-2),var(--card));border:1px solid var(--line);
+    border-radius:16px;padding:11px;margin-bottom:12px;cursor:pointer;transition:.15s}
+  .entry:active{transform:scale(.99)}
+  .entry img{width:64px;height:80px;object-fit:cover;border-radius:10px;background:#20101a;flex-shrink:0}
+  .entry .noimg{width:64px;height:80px;border-radius:10px;background:#20101a;display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0}
+  .entry .meta{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}
+  .entry .nm{font-weight:700;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .entry .tags{font-size:12px;color:var(--ink-dim);margin-top:3px}
+  .entry .dt{font-size:11px;color:#8a6072;margin-top:5px}
+  .badge{flex-shrink:0;align-self:center;width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-weight:800;font-size:17px;color:#1a0a12;border:2px solid rgba(255,255,255,.15)}
+
+  .stats{display:flex;gap:10px;margin-bottom:16px}
+  .stat{flex:1;background:linear-gradient(180deg,var(--card-2),var(--card));border:1px solid var(--line);border-radius:14px;padding:13px;text-align:center}
+  .stat .n{font-size:22px;font-weight:800;color:var(--gold)}
+  .stat .l{font-size:11px;color:var(--ink-dim);margin-top:2px}
+
+  /* Modal detail */
+  .modal{position:fixed;inset:0;background:rgba(10,4,8,.75);backdrop-filter:blur(6px);z-index:100;display:none;
+    align-items:flex-end;justify-content:center}
+  .modal.on{display:flex}
+  .sheet{background:linear-gradient(180deg,var(--card-2),var(--card));border:1px solid var(--line);
+    border-radius:22px 22px 0 0;width:100%;max-width:560px;max-height:92dvh;overflow-y:auto;padding:20px 18px calc(28px + env(safe-area-inset-bottom));
+    animation:up .3s ease}
+  @keyframes up{from{transform:translateY(40px);opacity:.5}to{transform:none;opacity:1}}
+  .sheet .grip{width:42px;height:5px;background:var(--line);border-radius:3px;margin:0 auto 16px}
+  .sheet img{width:100%;border-radius:14px;margin-bottom:14px;max-height:46dvh;object-fit:cover}
+  .sheet h2{margin:0 0 6px;font-size:21px}
+  .sheet .dmeta{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+  .sheet .dnote{background:#20101a;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:14px;line-height:1.5;color:var(--ink-dim);margin-bottom:14px;white-space:pre-wrap}
+
+  .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%) translateY(20px);background:var(--gold);color:#3a2208;
+    font-weight:700;font-size:14px;padding:12px 20px;border-radius:30px;opacity:0;transition:.3s;z-index:200;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+  .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="app">
+    <span class="logo">🍷</span>
+    <div>
+      <h1>Винный дневник</h1>
+      <div class="sub">Сфоткай этикетку → оценка → что купить к столу</div>
+    </div>
+  </header>
+
+  <!-- ============ ДОБАВИТЬ ВИНО ============ -->
+  <section id="view-add" class="view on">
+    <div class="card">
+      <div class="row">
+        <label class="fld">📷 Этикетка</label>
+        <div class="shoot" id="shoot">
+          <input type="file" accept="image/*" capture="environment" id="photoIn">
+          <div class="ph" id="photoPh"><span class="big">📷</span>Нажми и сфотографируй этикетку</div>
+          <img id="photoImg" style="display:none">
+          <div class="retake" id="retakeBtn" style="display:none">Переснять</div>
+        </div>
+      </div>
+
+      <div class="row">
+        <label class="fld" for="nameIn">Название вина <span style="color:var(--ink-dim);font-weight:400">(необязательно)</span></label>
+        <input type="text" id="nameIn" placeholder="Напр. Cabernet Sauvignon, Шато…">
+      </div>
+
+      <div class="row">
+        <label class="fld">Тип</label>
+        <div class="chips" id="typeChips">
+          <div class="chip" data-type="red"><span class="e">🔴</span>Красное</div>
+          <div class="chip" data-type="white"><span class="e">⚪</span>Белое</div>
+          <div class="chip" data-type="rose"><span class="e">🌸</span>Розовое</div>
+          <div class="chip" data-type="sparkling"><span class="e">🥂</span>Игристое</div>
+          <div class="chip" data-type="dessert"><span class="e">🍯</span>Десертное</div>
+          <div class="chip" data-type="fortified"><span class="e">🥃</span>Креплёное</div>
+        </div>
+      </div>
+
+      <div class="row" id="bodyRow" style="display:none">
+        <label class="fld">Тело</label>
+        <div class="chips" id="bodyChips">
+          <div class="chip" data-body="light">Лёгкое</div>
+          <div class="chip on" data-body="medium">Среднее</div>
+          <div class="chip" data-body="full">Полнотелое</div>
+        </div>
+      </div>
+
+      <div class="row">
+        <label class="fld">Сладость</label>
+        <div class="chips" id="sweetChips">
+          <div class="chip on" data-sweet="dry">Сухое</div>
+          <div class="chip" data-sweet="offdry">Полусухое</div>
+          <div class="chip" data-sweet="semisweet">Полусладкое</div>
+          <div class="chip" data-sweet="sweet">Сладкое</div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="rate-head">
+          <label class="fld" style="margin:0">Моя оценка</label>
+          <span class="rate-val" id="rateVal" style="color:var(--ink-dim)">не выбрано</span>
+        </div>
+        <div class="rate" id="rate"></div>
+      </div>
+
+      <div class="row">
+        <label class="fld" for="noteIn">Заметки <span style="color:var(--ink-dim);font-weight:400">(вкус, повод…)</span></label>
+        <textarea id="noteIn" placeholder="Танины, аромат, с чем пил, где купил…"></textarea>
+      </div>
+
+      <button class="btn btn-gold" id="pairBtn">🍽️ Что купить поесть к этому вину</button>
+      <div id="pairOut"></div>
+    </div>
+
+    <button class="btn btn-wine" id="saveBtn">💾 Сохранить в дневник</button>
+  </section>
+
+  <!-- ============ ДНЕВНИК ============ -->
+  <section id="view-list" class="view">
+    <div id="statsBox"></div>
+    <div class="tools">
+      <input type="text" id="search" placeholder="🔎 Поиск по названию…">
+      <select id="sort">
+        <option value="new">Сначала новые</option>
+        <option value="rateHi">Оценка ↓</option>
+        <option value="rateLo">Оценка ↑</option>
+      </select>
+    </div>
+    <div id="journal"></div>
+  </section>
+</div>
+
+<!-- nav -->
+<nav class="bottom">
+  <button id="tabAdd" class="on" onclick="showView('add')"><span class="ni">➕</span>Добавить</button>
+  <button id="tabList" onclick="showView('list')"><span class="ni">📖</span>Дневник</button>
+</nav>
+
+<!-- detail modal -->
+<div class="modal" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="sheet" id="sheet"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ СОСТОЯНИЕ ФОРМЫ ============ */
+const state = { type:null, body:'medium', sweet:'dry', rating:0, photo:null };
+const LS_KEY = 'wineJournal.v1';
+
+/* ============ ДАННЫЕ ПОДБОРА ЕДЫ ============ */
+const PAIR = {
+  red:{
+    light:{ why:'Лёгкое красное с мягкими танинами и яркой кислотностью — не перебивает деликатные блюда.',
+      main:'Запечённая курица или индейка, утиная грудка, телятина, грибное ризотто, паста с томатным соусом, пицца «Маргарита».',
+      cheese:'Бри, камамбер, молодая гауда.',
+      buy:'Хамон / прошутто, вяленые томаты, грибы, оливки, свежий багет.' },
+    medium:{ why:'Сбалансированные танины и кислотность одинаково хорошо тянут и мясо, и томатные соусы.',
+      main:'Стейк средней прожарки, свиная корейка, бургеры, пицца, паста болоньезе, баранина с травами.',
+      cheese:'Выдержанная гауда, пекорино, манчего.',
+      buy:'Колбасы / салями, брускетты, маслины, вяленое мясо, грецкие орехи.' },
+    full:{ why:'Мощные танины смягчаются жиром и белком красного мяса — классическая крепкая пара.',
+      main:'Рибай / стейк, баранина, дичь, говядина на гриле, бургер с беконом, тушёное мясо.',
+      cheese:'Выдержанный чеддер, пармезан, грюйер.',
+      buy:'Сыровяленая говядина (брезаола), тёмный шоколад 70%+, грецкие орехи, копчёные колбаски.' },
+  },
+  white:{
+    light:{ why:'Свежая кислотность подчёркивает рыбу и зелень, не утяжеляя вкус.',
+      main:'Белая рыба, морепродукты, устрицы, суши и роллы, салаты, паста с морепродуктами, курица-гриль.',
+      cheese:'Козий сыр (шевр), фета, моцарелла.',
+      buy:'Креветки, оливки, огурец, лимон, зелёные салаты, крекеры.' },
+    medium:{ why:'Немного тела и фруктовости держат пряные и сливочные блюда.',
+      main:'Курица в сливочном соусе, индейка, свинина, тайская и азиатская кухня, рыба-гриль.',
+      cheese:'Эмменталь, молодой чеддер, гауда.',
+      buy:'Сырная тарелка, кешью, яблоки и груши, куриные рулетики, хлебцы.' },
+    full:{ why:'Плотное тело и нотки ванили/масла перекликаются с жирной рыбой и сливочными соусами.',
+      main:'Лосось или тунец, лобстер, морепродукты в сливочном соусе, курица с грибами, паста карбонара.',
+      cheese:'Бри, камамбер, выдержанный комте.',
+      buy:'Копчёный лосось, запечённые орехи, оливки, попкорн со сливочным маслом.' },
+  },
+  rose:{ any:{ why:'Свежесть и лёгкая фруктовость — идеальный аперитив и пара к лёгким закускам.',
+      main:'Средиземноморская кухня, морепродукты, лёгкая паста, курица-гриль, овощи на гриле, тунец.',
+      cheese:'Фета, козий сыр, моцарелла.',
+      buy:'Прошутто, дыня, оливки, хумус, свежие овощи, клубника.' } },
+  sparkling:{ any:{ why:'Пузырьки и кислотность смывают жир и соль — отличный аперитив и универсальная пара.',
+      main:'Устрицы, икра, суши, жареная курица, темпура, всё солёное и хрустящее.',
+      cheese:'Бри, пармезан, выдержанные сыры.',
+      buy:'Чипсы, попкорн, солёные орешки, картофель фри, креветки, клубника.' } },
+  dessert:{ any:{ why:'Сладость вина должна быть не ниже сладости еды; отлично контрастирует с солёным голубым сыром.',
+      main:'Фуа-гра, утиная грудка, острые азиатские блюда (по контрасту).',
+      cheese:'Голубые сыры (рокфор, горгонзола), выдержанные сыры.',
+      buy:'Орехи, сухофрукты, инжир, печенье.',
+      dessert:'Фруктовые торты, чизкейк, крем-брюле, яблочный пирог, мороженое.' } },
+  fortified:{ any:{ why:'Высокий градус и насыщенность держат сильные сыры и шоколад.',
+      main:'Дичь, тушёное мясо; для сухого хереса — тапас и хамон.',
+      cheese:'Голубые сыры, стилтон, выдержанный чеддер.',
+      buy:'Миндаль и грецкие орехи, сухофрукты, инжир.',
+      dessert:'Тёмный шоколад, шоколадный фондан, орехово-карамельные десерты.' } },
+};
+const SWEET_NOTE = {
+  semisweet:'Полусладкое — добавь к столу острую азиатскую еду или фруктовую тарелку: сладость гасит остроту.',
+  sweet:'Сладкое — лучше всего раскрывается с десертом или солёным голубым сыром, а не с основным блюдом.',
+};
+
+/* ============ DOM ============ */
+const $ = s => document.querySelector(s);
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');setTimeout(()=>el.classList.remove('on'),1700);}
+
+/* ----- фото ----- */
+$('#photoIn').addEventListener('change', async e=>{
+  const f = e.target.files[0]; if(!f) return;
+  const data = await compress(f);
+  state.photo = data;
+  $('#photoImg').src = data; $('#photoImg').style.display='block';
+  $('#photoPh').style.display='none'; $('#retakeBtn').style.display='block';
+});
+function compress(file){
+  return new Promise(res=>{
+    const img=new Image(), r=new FileReader();
+    r.onload=()=>{img.onload=()=>{
+      const max=900; let{width:w,height:h}=img;
+      if(w>h&&w>max){h=h*max/w;w=max;} else if(h>max){w=w*max/h;h=max;}
+      const c=document.createElement('canvas');c.width=w;c.height=h;
+      c.getContext('2d').drawImage(img,0,0,w,h);
+      res(c.toDataURL('image/jpeg',0.72));
+    };img.src=r.result;};
+    r.readAsDataURL(file);
+  });
+}
+
+/* ----- чипы ----- */
+function chipGroup(sel, key, onChange){
+  $(sel).addEventListener('click', e=>{
+    const c=e.target.closest('.chip'); if(!c) return;
+    [...e.currentTarget.children].forEach(x=>x.classList.remove('on'));
+    c.classList.add('on'); state[key]=c.dataset[key]; onChange&&onChange();
+  });
+}
+chipGroup('#typeChips','type',()=>{
+  const t=state.type;
+  $('#bodyRow').style.display = (t==='red'||t==='white')?'block':'none';
+  if(t==='dessert'||t==='fortified'){ setSweet('sweet'); }
+  $('#pairOut').innerHTML='';
+});
+chipGroup('#bodyChips','body',()=>$('#pairOut').innerHTML='');
+chipGroup('#sweetChips','sweet',()=>$('#pairOut').innerHTML='');
+function setSweet(v){
+  state.sweet=v;
+  [...$('#sweetChips').children].forEach(x=>x.classList.toggle('on',x.dataset.sweet===v));
+}
+
+/* ----- рейтинг ----- */
+const rateEl=$('#rate');
+for(let i=1;i<=10;i++){
+  const d=document.createElement('div');d.className='rdot';d.textContent=i;d.dataset.n=i;
+  d.onclick=()=>setRating(i);rateEl.appendChild(d);
+}
+function rateColor(n){ return n<=4?'var(--low)':n<=7?'var(--mid)':'var(--good)'; }
+function setRating(n){
+  state.rating=n;
+  [...rateEl.children].forEach(d=>{
+    const on=+d.dataset.n===n; d.classList.toggle('on',on);
+    d.style.background= on?rateColor(n):'#20101a';
+    d.style.borderColor= on?rateColor(n):'var(--line)';
+  });
+  $('#rateVal').textContent=n+' / 10';
+  $('#rateVal').style.color=rateColor(n);
+}
+
+/* ----- рекомендации ----- */
+$('#pairBtn').onclick=()=>{
+  if(!state.type){ toast('Выбери тип вина 🍷'); return; }
+  $('#pairOut').innerHTML=renderPair(buildPair());
+  $('#pairOut').firstChild.scrollIntoView({behavior:'smooth',block:'nearest'});
+};
+function buildPair(){
+  const t=state.type;
+  const node = (t==='red'||t==='white') ? PAIR[t][state.body] : PAIR[t].any;
+  const note = SWEET_NOTE[state.sweet] || '';
+  return {...node, note};
+}
+function renderPair(p){
+  const grp=(emoji,title,txt)=> txt?`<div class="pgrp"><div class="pt">${emoji} ${title}</div><p class="pl">${txt}</p></div>`:'';
+  return `<div class="pair">
+    <h3>🍽️ Что взять к этому вину</h3>
+    <p class="pwhy">${p.why}</p>
+    ${grp('🥩','Основное блюдо',p.main)}
+    ${grp('🧀','Сыр',p.cheese)}
+    ${grp('🛒','Купить к вину прямо сейчас',p.buy)}
+    ${grp('🍰','Десерт',p.dessert)}
+    ${p.note?`<div class="pgrp"><p class="pl" style="padding-left:0;font-style:italic;color:var(--gold-soft)">💡 ${p.note}</p></div>`:''}
+  </div>`;
+}
+
+/* ============ ХРАНИЛИЩЕ ============ */
+function load(){ try{return JSON.parse(localStorage.getItem(LS_KEY))||[];}catch(e){return[];} }
+function save(arr){ localStorage.setItem(LS_KEY, JSON.stringify(arr)); }
+
+$('#saveBtn').onclick=()=>{
+  if(!state.type){ toast('Выбери тип вина 🍷'); return; }
+  if(!state.rating){ toast('Поставь оценку ⭐'); return; }
+  const arr=load();
+  const pair=buildPair();
+  arr.unshift({
+    id:'w'+Date.now(),
+    name:$('#nameIn').value.trim()||'Без названия',
+    type:state.type, body:state.body, sweet:state.sweet,
+    rating:state.rating, note:$('#noteIn').value.trim(),
+    photo:state.photo, pair, date:new Date().toISOString()
+  });
+  try{ save(arr); }catch(e){ toast('Память переполнена — удали старые'); return; }
+  toast('Сохранено в дневник ✓');
+  resetForm(); renderJournal();
+  setTimeout(()=>showView('list'),500);
+};
+
+function resetForm(){
+  state.type=null;state.body='medium';state.sweet='dry';state.rating=0;state.photo=null;
+  $('#nameIn').value='';$('#noteIn').value='';
+  $('#photoImg').style.display='none';$('#photoPh').style.display='block';$('#retakeBtn').style.display='none';$('#photoIn').value='';
+  $('#bodyRow').style.display='none';
+  [...$('#typeChips').children].forEach(x=>x.classList.remove('on'));
+  [...$('#bodyChips').children].forEach(x=>x.classList.toggle('on',x.dataset.body==='medium'));
+  setSweet('dry');
+  [...rateEl.children].forEach(d=>{d.classList.remove('on');d.style.background='#20101a';d.style.borderColor='var(--line)';});
+  $('#rateVal').textContent='не выбрано';$('#rateVal').style.color='var(--ink-dim)';
+  $('#pairOut').innerHTML='';
+}
+
+/* ============ ДНЕВНИК ============ */
+const TYPE_LABEL={red:'🔴 Красное',white:'⚪ Белое',rose:'🌸 Розовое',sparkling:'🥂 Игристое',dessert:'🍯 Десертное',fortified:'🥃 Креплёное'};
+const SWEET_LABEL={dry:'сухое',offdry:'полусухое',semisweet:'полусладкое',sweet:'сладкое'};
+
+$('#search').oninput=renderJournal;
+$('#sort').onchange=renderJournal;
+
+function renderJournal(){
+  let arr=load();
+  // stats
+  const box=$('#statsBox');
+  if(arr.length){
+    const avg=(arr.reduce((s,w)=>s+w.rating,0)/arr.length).toFixed(1);
+    const best=arr.reduce((b,w)=>w.rating>b.rating?w:b,arr[0]);
+    box.innerHTML=`<div class="stats">
+      <div class="stat"><div class="n">${arr.length}</div><div class="l">вин в дневнике</div></div>
+      <div class="stat"><div class="n">${avg}</div><div class="l">средняя оценка</div></div>
+      <div class="stat"><div class="n" style="font-size:15px;line-height:1.7">${best.rating}/10</div><div class="l">лучшее: ${esc(best.name).slice(0,16)}</div></div>
+    </div>`;
+  } else box.innerHTML='';
+
+  const q=$('#search').value.toLowerCase().trim();
+  if(q) arr=arr.filter(w=>w.name.toLowerCase().includes(q));
+  const s=$('#sort').value;
+  if(s==='rateHi') arr.sort((a,b)=>b.rating-a.rating);
+  else if(s==='rateLo') arr.sort((a,b)=>a.rating-b.rating);
+  else arr.sort((a,b)=>b.date.localeCompare(a.date));
+
+  const j=$('#journal');
+  if(!arr.length){
+    j.innerHTML=`<div class="empty"><span class="big">🍇</span>${q?'Ничего не найдено':'Дневник пуст.<br>Сфоткай первую этикетку!'}</div>`;
+    return;
+  }
+  j.innerHTML=arr.map(w=>{
+    const col=w.rating<=4?'var(--low)':w.rating<=7?'var(--mid)':'var(--good)';
+    const img=w.photo?`<img src="${w.photo}">`:`<div class="noimg">🍷</div>`;
+    return `<div class="entry" onclick="openWine('${w.id}')">
+      ${img}
+      <div class="meta">
+        <div class="nm">${esc(w.name)}</div>
+        <div class="tags">${TYPE_LABEL[w.type]||''} · ${SWEET_LABEL[w.sweet]||''}</div>
+        <div class="dt">${fmtDate(w.date)}</div>
+      </div>
+      <div class="badge" style="background:${col}">${w.rating}</div>
+    </div>`;
+  }).join('');
+}
+
+function openWine(id){
+  const w=load().find(x=>x.id===id); if(!w) return;
+  const col=w.rating<=4?'var(--low)':w.rating<=7?'var(--mid)':'var(--good)';
+  const p=w.pair||{};
+  const grp=(e,t,x)=>x?`<div class="pgrp"><div class="pt">${e} ${t}</div><p class="pl">${x}</p></div>`:'';
+  $('#sheet').innerHTML=`
+    <div class="grip"></div>
+    ${w.photo?`<img src="${w.photo}">`:''}
+    <h2>${esc(w.name)}</h2>
+    <div class="dmeta">
+      <span class="badge" style="background:${col};width:40px;height:40px;font-size:15px">${w.rating}</span>
+      <span style="color:var(--ink-dim);font-size:14px">${TYPE_LABEL[w.type]||''} · ${SWEET_LABEL[w.sweet]||''}</span>
+      <span style="color:#8a6072;font-size:12px;margin-left:auto">${fmtDate(w.date)}</span>
+    </div>
+    ${w.note?`<div class="dnote">${esc(w.note)}</div>`:''}
+    <div class="pair" style="margin-top:0">
+      <h3>🍽️ Что взять к этому вину</h3>
+      ${p.why?`<p class="pwhy">${p.why}</p>`:''}
+      ${grp('🥩','Основное блюдо',p.main)}
+      ${grp('🧀','Сыр',p.cheese)}
+      ${grp('🛒','Купить к вину',p.buy)}
+      ${grp('🍰','Десерт',p.dessert)}
+    </div>
+    <button class="btn btn-ghost" style="margin-top:16px" onclick="delWine('${w.id}')">🗑️ Удалить из дневника</button>
+  `;
+  $('#modal').classList.add('on');
+}
+function closeModal(){ $('#modal').classList.remove('on'); }
+function delWine(id){
+  if(!confirm('Удалить эту запись?')) return;
+  save(load().filter(w=>w.id!==id));
+  closeModal(); renderJournal(); toast('Удалено');
+}
+
+/* ============ УТИЛИТЫ ============ */
+function esc(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function fmtDate(iso){const d=new Date(iso);return d.toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'});}
+function showView(v){
+  $('#view-add').classList.toggle('on',v==='add');
+  $('#view-list').classList.toggle('on',v==='list');
+  $('#tabAdd').classList.toggle('on',v==='add');
+  $('#tabList').classList.toggle('on',v==='list');
+  if(v==='list') renderJournal();
+  window.scrollTo(0,0);
+}
+
+/* ============ PWA ============ */
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
+
+renderJournal();
+</script>
+</body>
+</html>
